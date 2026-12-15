@@ -4,6 +4,7 @@ import {
   Category,
   Inventory,
   Item,
+  QuantityUnit,
   Share,
   User,
   api,
@@ -11,6 +12,25 @@ import {
 } from "./api/client";
 import { AuthView } from "./components/AuthView";
 import { SharePanel } from "./components/SharePanel";
+
+const UNIT_OPTIONS: Array<{ value: QuantityUnit; label: string }> = [
+  { value: "count", label: "Objects (count)" },
+  { value: "kg", label: "kg" },
+  { value: "g", label: "g" },
+  { value: "ml", label: "ml" },
+  { value: "l", label: "l" },
+];
+
+function formatQuantity(quantity: number, unit: QuantityUnit): string {
+  if (unit === "count") {
+    return `${quantity} ${quantity === 1 ? "object" : "objects"}`;
+  }
+  return `${quantity} ${unit}`;
+}
+
+function getShareLabel(share: Share): string {
+  return share.custom_name?.trim() || `Shared Inventory #${share.inventory_id}`;
+}
 
 interface ActiveInventoryTarget {
   inventoryId: number;
@@ -46,13 +66,19 @@ export function App() {
   // Item forms
   const [newItemName, setNewItemName] = useState("");
   const [newItemQty, setNewItemQty] = useState(0);
+  const [newItemUnit, setNewItemUnit] = useState<QuantityUnit>("count");
   const [newItemComment, setNewItemComment] = useState("");
   const [editingItemId, setEditingItemId] = useState<number | null>(null);
   const [editItemName, setEditItemName] = useState("");
   const [editItemQty, setEditItemQty] = useState(0);
+  const [editItemUnit, setEditItemUnit] = useState<QuantityUnit>("count");
   const [editItemComment, setEditItemComment] = useState("");
   const [editItemCategoryId, setEditItemCategoryId] = useState<number>(0);
   const [editItemVersion, setEditItemVersion] = useState<number>(1);
+
+  // Shared inventory rename state
+  const [renamingShareId, setRenamingShareId] = useState<number | null>(null);
+  const [renameShareText, setRenameShareText] = useState("");
 
   const canEdit = activeTarget?.role === "owner" || activeTarget?.role === "edit";
 
@@ -76,7 +102,7 @@ export function App() {
         if (match) {
           return {
             inventoryId: match.inventory_id,
-            label: `Shared #${match.inventory_id}`,
+            label: getShareLabel(match),
             role: match.permission,
           };
         }
@@ -201,10 +227,12 @@ export function App() {
       await api.createItem(selectedCategoryId, {
         name: newItemName,
         quantity: Number(newItemQty),
+        unit: newItemUnit,
         comment: newItemComment.trim() || null,
       });
       setNewItemName("");
       setNewItemQty(0);
+      setNewItemUnit("count");
       setNewItemComment("");
       await loadItems(selectedCategoryId, itemPage, searchQuery);
     } catch (err) {
@@ -216,6 +244,7 @@ export function App() {
     setEditingItemId(item.item_id);
     setEditItemName(item.name);
     setEditItemQty(item.quantity);
+    setEditItemUnit(item.unit);
     setEditItemComment(item.comment ?? "");
     setEditItemCategoryId(item.category_id);
     setEditItemVersion(item.version);
@@ -228,6 +257,7 @@ export function App() {
       await api.updateItem(itemId, {
         name: editItemName,
         quantity: Number(editItemQty),
+        unit: editItemUnit,
         comment: editItemComment.trim() || null,
         category_id: editItemCategoryId,
         version: editItemVersion,
@@ -236,6 +266,26 @@ export function App() {
       await loadItems(selectedCategoryId, itemPage, searchQuery);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to update item");
+    }
+  }
+
+  async function handleSaveShareName(share: Share) {
+    setError(null);
+    try {
+      const updated = await api.renameShare(share.share_id, {
+        custom_name: renameShareText.trim() || null,
+      });
+      setReceivedShares((prev) =>
+        prev.map((s) => (s.share_id === updated.share_id ? updated : s))
+      );
+      setActiveTarget((prev) =>
+        prev && prev.inventoryId === updated.inventory_id
+          ? { ...prev, label: getShareLabel(updated) }
+          : prev
+      );
+      setRenamingShareId(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Failed to rename shared inventory");
     }
   }
 
@@ -271,7 +321,12 @@ export function App() {
         <div className="topbar-inner">
           <div className="row">
             <strong>Home Inventory</strong>
-            {activeTarget && <span className="badge">{activeTarget.role}</span>}
+            {activeTarget && (
+              <>
+                <span className="muted">· {activeTarget.label}</span>
+                <span className="badge">{activeTarget.role}</span>
+              </>
+            )}
           </div>
           <div className="row">
             <span className="muted">
@@ -303,22 +358,62 @@ export function App() {
                 <span className="badge">owner</span>
               </div>
             )}
-            {receivedShares.map((share) => (
-              <div
-                key={share.share_id}
-                className={`list-item ${activeTarget?.inventoryId === share.inventory_id ? "active" : ""}`}
-                onClick={() =>
-                  setActiveTarget({
-                    inventoryId: share.inventory_id,
-                    label: `Shared #${share.inventory_id}`,
-                    role: share.permission,
-                  })
-                }
-              >
-                <span>Shared Inventory #{share.inventory_id}</span>
-                <span className="badge">{share.permission}</span>
-              </div>
-            ))}
+            {receivedShares.map((share) =>
+              renamingShareId === share.share_id ? (
+                <div key={share.share_id} className="card stack" style={{ padding: "0.6rem" }}>
+                  <input
+                    value={renameShareText}
+                    onChange={(e) => setRenameShareText(e.target.value)}
+                    placeholder={`Shared Inventory #${share.inventory_id}`}
+                    maxLength={100}
+                  />
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleSaveShareName(share)}
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => setRenamingShareId(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  key={share.share_id}
+                  className={`list-item ${activeTarget?.inventoryId === share.inventory_id ? "active" : ""}`}
+                  onClick={() =>
+                    setActiveTarget({
+                      inventoryId: share.inventory_id,
+                      label: getShareLabel(share),
+                      role: share.permission,
+                    })
+                  }
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 500 }}>{getShareLabel(share)}</div>
+                    <span className="badge">{share.permission}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRenamingShareId(share.share_id);
+                      setRenameShareText(share.custom_name ?? "");
+                    }}
+                  >
+                    Rename
+                  </button>
+                </div>
+              )
+            )}
           </div>
 
           <div className="card stack">
@@ -471,11 +566,23 @@ export function App() {
                 <input
                   type="number"
                   min={0}
+                  step="any"
                   value={newItemQty}
                   onChange={(e) => setNewItemQty(Number(e.target.value))}
                   required
                   style={{ width: "85px" }}
                 />
+                <select
+                  aria-label="Quantity unit"
+                  value={newItemUnit}
+                  onChange={(e) => setNewItemUnit(e.target.value as QuantityUnit)}
+                >
+                  {UNIT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
                 <input
                   placeholder="Comment (optional)"
                   value={newItemComment}
@@ -500,7 +607,7 @@ export function App() {
                     <thead>
                       <tr>
                         <th>Name</th>
-                        <th style={{ width: "80px" }}>Qty</th>
+                        <th style={{ width: "130px" }}>Quantity</th>
                         <th>Comment</th>
                         <th style={{ width: "60px" }}>Ver</th>
                         {canEdit && <th style={{ width: "160px" }}>Actions</th>}
@@ -529,13 +636,27 @@ export function App() {
                               </select>
                             </td>
                             <td>
-                              <input
-                                type="number"
-                                min={0}
-                                value={editItemQty}
-                                onChange={(e) => setEditItemQty(Number(e.target.value))}
-                                style={{ width: "70px" }}
-                              />
+                              <div className="row" style={{ flexWrap: "nowrap" }}>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  step="any"
+                                  value={editItemQty}
+                                  onChange={(e) => setEditItemQty(Number(e.target.value))}
+                                  style={{ width: "70px" }}
+                                />
+                                <select
+                                  aria-label="Edit quantity unit"
+                                  value={editItemUnit}
+                                  onChange={(e) => setEditItemUnit(e.target.value as QuantityUnit)}
+                                >
+                                  {UNIT_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </td>
                             <td>
                               <input
@@ -567,7 +688,7 @@ export function App() {
                         ) : (
                           <tr key={item.item_id}>
                             <td>{item.name}</td>
-                            <td>{item.quantity}</td>
+                            <td>{formatQuantity(item.quantity, item.unit)}</td>
                             <td className="muted">{item.comment ?? "—"}</td>
                             <td className="muted">v{item.version}</td>
                             {canEdit && (

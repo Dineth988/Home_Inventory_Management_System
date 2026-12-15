@@ -1,6 +1,7 @@
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -88,7 +89,8 @@ class Item(Base):
     )
     category_id: Mapped[int] = mapped_column(PKInt, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    quantity: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    unit: Mapped[str] = mapped_column(String(10), nullable=False, default="count")
     comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -97,6 +99,7 @@ class Item(Base):
 
     __table_args__ = (
         CheckConstraint("quantity >= 0", name="ck_item_quantity_non_negative"),
+        CheckConstraint("unit IN ('count', 'kg', 'g', 'ml', 'l')", name="ck_item_unit"),
         ForeignKeyConstraint(
             ["category_id", "inventory_id"],
             ["category.category_id", "category.inventory_id"],
@@ -128,6 +131,7 @@ class Sharing(Base):
         nullable=False,
     )
     permission: Mapped[str] = mapped_column(String(10), nullable=False)
+    custom_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     shared_at: Mapped[str] = mapped_column(String(32), nullable=False)
     created_at: Mapped[str] = mapped_column(String(32), nullable=False)
     updated_at: Mapped[str] = mapped_column(String(32), nullable=False)

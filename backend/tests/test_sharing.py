@@ -103,3 +103,55 @@ def test_sharing_rules_and_immediate_effect(client: TestClient):
     revoke = client.delete(f"/v1/shares/{share_id}", headers=alice["headers"])
     assert revoke.status_code == 204
     assert client.get(f"/v1/categories/{cat['category_id']}/items", headers=bob["headers"]).status_code == 404
+
+
+def test_recipient_can_rename_shared_inventory(client: TestClient):
+    alice = signup_user(client, "alice_rename@example.com")
+    bob = signup_user(client, "bob_rename@example.com")
+    charlie = signup_user(client, "charlie_rename@example.com")
+
+    share = client.post(
+        "/v1/users/me/shares",
+        headers=alice["headers"],
+        json={"email": "bob_rename@example.com", "permission": "read"},
+    ).json()
+    share_id = share["share_id"]
+    assert share["custom_name"] is None
+
+    # Recipient (even with read-only permission) can rename their shared inventory
+    renamed = client.put(
+        f"/v1/shares/{share_id}/name",
+        headers=bob["headers"],
+        json={"custom_name": "Alice's Kitchen"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["custom_name"] == "Alice's Kitchen"
+
+    # Listed in recipient shares with custom_name
+    rec_list = client.get("/v1/users/me/shares?role=recipient", headers=bob["headers"]).json()
+    assert rec_list["data"][0]["custom_name"] == "Alice's Kitchen"
+
+    # Owner cannot overwrite recipient's custom name (403)
+    owner_try = client.put(
+        f"/v1/shares/{share_id}/name",
+        headers=alice["headers"],
+        json={"custom_name": "Forced Name"},
+    )
+    assert owner_try.status_code == 403
+
+    # Unrelated user gets 404
+    stranger_try = client.put(
+        f"/v1/shares/{share_id}/name",
+        headers=charlie["headers"],
+        json={"custom_name": "Nope"},
+    )
+    assert stranger_try.status_code == 404
+
+    # Clearing custom name (whitespace/empty) resets to None
+    cleared = client.put(
+        f"/v1/shares/{share_id}/name",
+        headers=bob["headers"],
+        json={"custom_name": "   "},
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["custom_name"] is None

@@ -51,6 +51,7 @@ def create_item(
             category_id=category_id,
             name=payload.name,
             quantity=payload.quantity,
+            unit=payload.unit,
             comment=payload.comment,
             now=now_str,
         )
@@ -83,6 +84,7 @@ def update_item(
             item_id=item_id,
             name=payload.name,
             quantity=payload.quantity,
+            unit=payload.unit,
             comment=payload.comment,
             category_id=payload.category_id,
             expected_version=payload.version,

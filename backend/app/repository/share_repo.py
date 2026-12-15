@@ -15,6 +15,7 @@ def _row_to_dict(row: Any | None) -> dict[str, Any] | None:
         "user_id": row.user_id,
         "email": row.email,
         "permission": row.permission,
+        "custom_name": row.custom_name,
         "shared_at": row.shared_at,
         "updated_at": row.updated_at,
     }
@@ -37,6 +38,7 @@ def get_by_id(db: Session, share_id: int) -> dict[str, Any] | None:
             Sharing.user_id,
             User.email,
             Sharing.permission,
+            Sharing.custom_name,
             Sharing.shared_at,
             Sharing.updated_at,
         )
@@ -58,6 +60,7 @@ def get_by_inventory_and_user(
             Sharing.user_id,
             User.email,
             Sharing.permission,
+            Sharing.custom_name,
             Sharing.shared_at,
             Sharing.updated_at,
         )
@@ -86,6 +89,7 @@ def list_by_owner(
             Sharing.user_id,
             User.email,
             Sharing.permission,
+            Sharing.custom_name,
             Sharing.shared_at,
             Sharing.updated_at,
         )
@@ -117,6 +121,7 @@ def list_by_recipient(
             Sharing.user_id,
             User.email,
             Sharing.permission,
+            Sharing.custom_name,
             Sharing.shared_at,
             Sharing.updated_at,
         )
@@ -159,6 +164,25 @@ def update_share(
         update(Sharing)
         .where(Sharing.share_id == share_id)
         .values(permission=permission, updated_at=now)
+        .execution_options(synchronize_session=False)
+    )
+    if (res.rowcount or 0) == 0:
+        return None
+    db.flush()
+    db.expire_all()
+    return get_by_id(db, share_id)
+
+
+def rename_share(
+    db: Session,
+    share_id: int,
+    custom_name: str | None,
+    now: str,
+) -> dict[str, Any] | None:
+    res = db.execute(
+        update(Sharing)
+        .where(Sharing.share_id == share_id)
+        .values(custom_name=custom_name, updated_at=now)
         .execution_options(synchronize_session=False)
     )
     if (res.rowcount or 0) == 0:

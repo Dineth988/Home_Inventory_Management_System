@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from threading import Lock
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -95,10 +95,31 @@ def dispose_engines() -> None:
         _session_factories.clear()
 
 
+def _ensure_column_upgrades(engine: Engine) -> None:
+    """Apply lightweight additive column upgrades for pre-existing databases."""
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+
+    with engine.begin() as conn:
+        if "item" in existing_tables:
+            item_cols = {col["name"] for col in inspector.get_columns("item")}
+            if "unit" not in item_cols:
+                conn.execute(
+                    text("ALTER TABLE item ADD COLUMN unit VARCHAR(10) NOT NULL DEFAULT 'count'")
+                )
+        if "sharing" in existing_tables:
+            sharing_cols = {col["name"] for col in inspector.get_columns("sharing")}
+            if "custom_name" not in sharing_cols:
+                conn.execute(
+                    text("ALTER TABLE sharing ADD COLUMN custom_name VARCHAR(100) NULL")
+                )
+
+
 def init_db(database_url: str | None = None) -> None:
     """Create all database tables and indexes via SQLAlchemy metadata."""
     engine = get_engine(database_url)
     Base.metadata.create_all(bind=engine)
+    _ensure_column_upgrades(engine)
 
 
 @contextmanager

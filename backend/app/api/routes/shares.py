@@ -6,7 +6,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user_id
 from app.db.session import get_db
 from app.models.common import PaginatedResponse
-from app.models.share import ShareCreateRequest, ShareResponse, ShareUpdateRequest
+from app.models.share import (
+    ShareCreateRequest,
+    ShareRenameRequest,
+    ShareResponse,
+    ShareUpdateRequest,
+)
 from app.services import share_service
 
 router = APIRouter(tags=["Sharing"])
@@ -52,6 +57,20 @@ def update_share(
     db: Session = Depends(get_db),
 ) -> ShareResponse:
     return share_service.update_share(db, current_user_id, share_id, payload)
+
+
+@router.put(
+    "/shares/{share_id}/name",
+    response_model=ShareResponse,
+    status_code=status.HTTP_200_OK,
+)
+def rename_share(
+    share_id: int,
+    payload: ShareRenameRequest,
+    current_user_id: int = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+) -> ShareResponse:
+    return share_service.rename_share(db, current_user_id, share_id, payload)
 
 
 @router.delete(

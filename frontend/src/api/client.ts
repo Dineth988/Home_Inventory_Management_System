@@ -31,12 +31,15 @@ export interface Category {
   created_at: string;
 }
 
+export type QuantityUnit = "count" | "kg" | "g" | "ml" | "l";
+
 export interface Item {
   item_id: number;
   inventory_id: number;
   category_id: number;
   name: string;
   quantity: number;
+  unit: QuantityUnit;
   comment: string | null;
   version: number;
   created_at: string;
@@ -51,6 +54,7 @@ export interface Share {
   user_id: number;
   email: string;
   permission: Permission;
+  custom_name: string | null;
   shared_at: string;
   updated_at: string;
 }
@@ -276,7 +280,7 @@ export const api = {
 
   createItem(
     categoryId: number,
-    payload: { name: string; quantity: number; comment: string | null }
+    payload: { name: string; quantity: number; unit: QuantityUnit; comment: string | null }
   ): Promise<Item> {
     return request<Item>(`/categories/${categoryId}/items`, {
       method: "POST",
@@ -289,6 +293,7 @@ export const api = {
     payload: {
       name: string;
       quantity: number;
+      unit: QuantityUnit;
       comment: string | null;
       category_id: number;
       version: number;
@@ -317,6 +322,13 @@ export const api = {
 
   updateShare(shareId: number, payload: { permission: Permission }): Promise<Share> {
     return request<Share>(`/shares/${shareId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  renameShare(shareId: number, payload: { custom_name: string | null }): Promise<Share> {
+    return request<Share>(`/shares/${shareId}/name`, {
       method: "PUT",
       body: JSON.stringify(payload),
     });

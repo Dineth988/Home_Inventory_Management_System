@@ -190,3 +190,69 @@ def test_concurrent_requests_50_plus(client: TestClient):
     listed = client.get(f"/v1/categories/{cat_id}/items?page=1&limit=100", headers=owner["headers"])
     assert listed.status_code == 200
     assert listed.json()["total"] == 60
+
+
+def test_item_quantity_units_and_validation(client: TestClient):
+    owner = signup_user(client, "units@example.com")
+    inv_id = owner["inventory"]["inventory_id"]
+    cat = client.post(
+        f"/v1/inventories/{inv_id}/categories",
+        headers=owner["headers"],
+        json={"category_name": "Groceries"},
+    ).json()
+    cat_id = cat["category_id"]
+
+    # Default unit is count
+    eggs = client.post(
+        f"/v1/categories/{cat_id}/items",
+        headers=owner["headers"],
+        json={"name": "Eggs", "quantity": 12},
+    )
+    assert eggs.status_code == 201
+    assert eggs.json()["unit"] == "count"
+    assert eggs.json()["quantity"] == 12
+
+    # Supports kg, g, ml, l with decimals
+    for name, qty, unit in [
+        ("Flour", 1.5, "kg"),
+        ("Sugar", 500, "g"),
+        ("Vanilla", 50, "ml"),
+        ("Milk", 2.25, "l"),
+    ]:
+        r = client.post(
+            f"/v1/categories/{cat_id}/items",
+            headers=owner["headers"],
+            json={"name": name, "quantity": qty, "unit": unit},
+        )
+        assert r.status_code == 201, r.text
+        assert r.json()["unit"] == unit
+        assert r.json()["quantity"] == qty
+
+    # Update item unit and quantity
+    flour_id = client.get(
+        f"/v1/categories/{cat_id}/items?q=Flour", headers=owner["headers"]
+    ).json()["data"][0]["item_id"]
+    upd = client.put(
+        f"/v1/items/{flour_id}",
+        headers=owner["headers"],
+        json={
+            "name": "Flour",
+            "quantity": 1500,
+            "unit": "g",
+            "comment": "Converted to grams",
+            "category_id": cat_id,
+            "version": 1,
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["unit"] == "g"
+    assert upd.json()["quantity"] == 1500
+
+    # Invalid unit returns 422
+    bad_unit = client.post(
+        f"/v1/categories/{cat_id}/items",
+        headers=owner["headers"],
+        json={"name": "Soda", "quantity": 1, "unit": "oz"},
+    )
+    assert bad_unit.status_code == 422
+    assert bad_unit.json()["error"]["code"] == "VALIDATION_ERROR"

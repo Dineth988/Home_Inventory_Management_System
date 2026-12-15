@@ -3,13 +3,18 @@ from typing import Literal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import conflict, not_found, validation_error
+from app.core.errors import conflict, forbidden, not_found, validation_error
 from app.core.security import format_utc, utc_now
 from app.db.session import transaction
 from app.models.common import PaginatedResponse
-from app.models.share import ShareCreateRequest, ShareResponse, ShareUpdateRequest
+from app.models.share import (
+    ShareCreateRequest,
+    ShareRenameRequest,
+    ShareResponse,
+    ShareUpdateRequest,
+)
 from app.repository import inventory_repo, share_repo, user_repo
-from app.services.permissions import require_inventory_permission
+from app.services.permissions import get_role, require_inventory_permission
 
 
 def list_shares(
@@ -90,6 +95,34 @@ def update_share(
     now_str = format_utc(utc_now())
     with transaction(db):
         updated = share_repo.update_share(db, share_id, payload.permission, now_str)
+    if updated is None:
+        raise not_found("Share not found")
+    return ShareResponse(**updated)
+
+
+def rename_share(
+    db: Session,
+    user_id: int,
+    share_id: int,
+    payload: ShareRenameRequest,
+) -> ShareResponse:
+    existing = share_repo.get_by_id(db, share_id)
+    if existing is None:
+        raise not_found("Share not found")
+
+    if existing["user_id"] != user_id:
+        role = get_role(db, user_id, existing["inventory_id"])
+        if role == "owner":
+            raise forbidden("Only the share recipient can rename their shared inventory")
+        raise not_found("Share not found")
+
+    normalized_name = payload.custom_name.strip() if payload.custom_name else None
+    if normalized_name == "":
+        normalized_name = None
+
+    now_str = format_utc(utc_now())
+    with transaction(db):
+        updated = share_repo.rename_share(db, share_id, normalized_name, now_str)
     if updated is None:
         raise not_found("Share not found")
     return ShareResponse(**updated)

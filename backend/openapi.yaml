@@ -542,6 +542,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /v1/shares/{share_id}/name:
+    put:
+      tags:
+      - Sharing
+      summary: Rename Share
+      operationId: rename_share_v1_shares__share_id__name_put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: share_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Share Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRenameRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /health:
     get:
       tags:
@@ -655,10 +689,20 @@ components:
           minLength: 1
           title: Name
         quantity:
-          type: integer
+          type: number
           minimum: 0.0
           title: Quantity
           default: 0
+        unit:
+          type: string
+          enum:
+          - count
+          - kg
+          - g
+          - ml
+          - l
+          title: Unit
+          default: count
         comment:
           anyOf:
           - type: string
@@ -684,8 +728,17 @@ components:
           type: string
           title: Name
         quantity:
-          type: integer
+          type: number
           title: Quantity
+        unit:
+          type: string
+          enum:
+          - count
+          - kg
+          - g
+          - ml
+          - l
+          title: Unit
         comment:
           anyOf:
           - type: string
@@ -707,6 +760,7 @@ components:
       - category_id
       - name
       - quantity
+      - unit
       - comment
       - version
       - created_at
@@ -720,9 +774,19 @@ components:
           minLength: 1
           title: Name
         quantity:
-          type: integer
+          type: number
           minimum: 0.0
           title: Quantity
+        unit:
+          type: string
+          enum:
+          - count
+          - kg
+          - g
+          - ml
+          - l
+          title: Unit
+          default: count
         comment:
           anyOf:
           - type: string
@@ -866,6 +930,16 @@ components:
       - email
       - permission
       title: ShareCreateRequest
+    ShareRenameRequest:
+      properties:
+        custom_name:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Custom Name
+      type: object
+      title: ShareRenameRequest
     ShareResponse:
       properties:
         share_id:
@@ -886,6 +960,11 @@ components:
           - read
           - edit
           title: Permission
+        custom_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Custom Name
         shared_at:
           type: string
           title: Shared At
