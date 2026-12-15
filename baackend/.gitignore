@@ -8,3 +8,13 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Environmental variable
+.env
+.env.*
+!.env.example
+
+# SQLite databases
+*.db
+*.db-wal
+*.db-shm

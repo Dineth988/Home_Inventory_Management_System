@@ -1,0 +1,1026 @@
+openapi: 3.1.0
+info:
+  title: Home Inventory Management System API
+  description: MVP API for managing home inventories, categories, items, and sharing.
+  version: 0.1.0
+paths:
+  /v1/auth/signup:
+    post:
+      tags:
+      - Authentication
+      summary: Signup
+      operationId: signup_v1_auth_signup_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPairResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/auth/login:
+    post:
+      tags:
+      - Authentication
+      summary: Login
+      operationId: login_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPairResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/auth/refresh:
+    post:
+      tags:
+      - Authentication
+      summary: Refresh
+      operationId: refresh_v1_auth_refresh_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPairResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/auth/logout:
+    post:
+      tags:
+      - Authentication
+      summary: Logout
+      operationId: logout_v1_auth_logout_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - HTTPBearer: []
+  /v1/users/me:
+    get:
+      tags:
+      - Users
+      summary: Get Me
+      operationId: get_me_v1_users_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+      security:
+      - HTTPBearer: []
+  /v1/users/me/inventory:
+    get:
+      tags:
+      - Inventory
+      summary: Get My Inventory
+      operationId: get_my_inventory_v1_users_me_inventory_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryResponse'
+      security:
+      - HTTPBearer: []
+  /v1/inventories/{inventory_id}/categories:
+    get:
+      tags:
+      - Categories
+      summary: List Categories
+      operationId: list_categories_v1_inventories__inventory_id__categories_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: inventory_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Inventory Id
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_CategoryResponse_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Categories
+      summary: Create Category
+      operationId: create_category_v1_inventories__inventory_id__categories_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: inventory_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Inventory Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/categories/{category_id}:
+    put:
+      tags:
+      - Categories
+      summary: Update Category
+      operationId: update_category_v1_categories__category_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Category Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Categories
+      summary: Delete Category
+      operationId: delete_category_v1_categories__category_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Category Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/categories/{category_id}/items:
+    get:
+      tags:
+      - Items
+      summary: List Items
+      operationId: list_items_v1_categories__category_id__items_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Category Id
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Q
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_ItemResponse_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Items
+      summary: Create Item
+      operationId: create_item_v1_categories__category_id__items_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: category_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Category Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemCreateRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/items/{item_id}:
+    put:
+      tags:
+      - Items
+      summary: Update Item
+      operationId: update_item_v1_items__item_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Items
+      summary: Delete Item
+      operationId: delete_item_v1_items__item_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Item Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/users/me/shares:
+    get:
+      tags:
+      - Sharing
+      summary: List Shares
+      operationId: list_shares_v1_users_me_shares_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          enum:
+          - owner
+          - recipient
+          type: string
+          default: owner
+          title: Role
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponse_ShareResponse_'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Sharing
+      summary: Create Share
+      operationId: create_share_v1_users_me_shares_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareCreateRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/shares/{share_id}:
+    put:
+      tags:
+      - Sharing
+      summary: Update Share
+      operationId: update_share_v1_shares__share_id__put
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: share_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Share Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareUpdateRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    delete:
+      tags:
+      - Sharing
+      summary: Delete Share
+      operationId: delete_share_v1_shares__share_id__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: share_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Share Id
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /health:
+    get:
+      tags:
+      - Health
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+components:
+  schemas:
+    CategoryCreateRequest:
+      properties:
+        category_name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Category Name
+        category_description:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Category Description
+      type: object
+      required:
+      - category_name
+      title: CategoryCreateRequest
+    CategoryResponse:
+      properties:
+        category_id:
+          type: integer
+          title: Category Id
+        inventory_id:
+          type: integer
+          title: Inventory Id
+        category_name:
+          type: string
+          title: Category Name
+        category_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Category Description
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - category_id
+      - inventory_id
+      - category_name
+      - category_description
+      - created_at
+      title: CategoryResponse
+    CategoryUpdateRequest:
+      properties:
+        category_name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Category Name
+        category_description:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Category Description
+      type: object
+      required:
+      - category_name
+      title: CategoryUpdateRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    InventoryResponse:
+      properties:
+        inventory_id:
+          type: integer
+          title: Inventory Id
+        owner_id:
+          type: integer
+          title: Owner Id
+        created_at:
+          type: string
+          title: Created At
+      type: object
+      required:
+      - inventory_id
+      - owner_id
+      - created_at
+      title: InventoryResponse
+    ItemCreateRequest:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+        quantity:
+          type: integer
+          minimum: 0.0
+          title: Quantity
+          default: 0
+        comment:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Comment
+      type: object
+      required:
+      - name
+      title: ItemCreateRequest
+    ItemResponse:
+      properties:
+        item_id:
+          type: integer
+          title: Item Id
+        inventory_id:
+          type: integer
+          title: Inventory Id
+        category_id:
+          type: integer
+          title: Category Id
+        name:
+          type: string
+          title: Name
+        quantity:
+          type: integer
+          title: Quantity
+        comment:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Comment
+        version:
+          type: integer
+          title: Version
+        created_at:
+          type: string
+          title: Created At
+        updated_at:
+          type: string
+          title: Updated At
+      type: object
+      required:
+      - item_id
+      - inventory_id
+      - category_id
+      - name
+      - quantity
+      - comment
+      - version
+      - created_at
+      - updated_at
+      title: ItemResponse
+    ItemUpdateRequest:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+        quantity:
+          type: integer
+          minimum: 0.0
+          title: Quantity
+        comment:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Comment
+        category_id:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Category Id
+        version:
+          type: integer
+          minimum: 1.0
+          title: Version
+      type: object
+      required:
+      - name
+      - quantity
+      - category_id
+      - version
+      title: ItemUpdateRequest
+    LoginRequest:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 1
+          title: Password
+      type: object
+      required:
+      - email
+      - password
+      title: LoginRequest
+    LogoutRequest:
+      properties:
+        refresh_token:
+          type: string
+          minLength: 1
+          title: Refresh Token
+      type: object
+      required:
+      - refresh_token
+      title: LogoutRequest
+    PaginatedResponse_CategoryResponse_:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/CategoryResponse'
+          type: array
+          title: Data
+        page:
+          type: integer
+          title: Page
+        limit:
+          type: integer
+          title: Limit
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - data
+      - page
+      - limit
+      - total
+      title: PaginatedResponse[CategoryResponse]
+    PaginatedResponse_ItemResponse_:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ItemResponse'
+          type: array
+          title: Data
+        page:
+          type: integer
+          title: Page
+        limit:
+          type: integer
+          title: Limit
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - data
+      - page
+      - limit
+      - total
+      title: PaginatedResponse[ItemResponse]
+    PaginatedResponse_ShareResponse_:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ShareResponse'
+          type: array
+          title: Data
+        page:
+          type: integer
+          title: Page
+        limit:
+          type: integer
+          title: Limit
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - data
+      - page
+      - limit
+      - total
+      title: PaginatedResponse[ShareResponse]
+    RefreshRequest:
+      properties:
+        refresh_token:
+          type: string
+          minLength: 1
+          title: Refresh Token
+      type: object
+      required:
+      - refresh_token
+      title: RefreshRequest
+    ShareCreateRequest:
+      properties:
+        email:
+          type: string
+          format: email
+          title: Email
+        permission:
+          type: string
+          enum:
+          - read
+          - edit
+          title: Permission
+      type: object
+      required:
+      - email
+      - permission
+      title: ShareCreateRequest
+    ShareResponse:
+      properties:
+        share_id:
+          type: integer
+          title: Share Id
+        inventory_id:
+          type: integer
+          title: Inventory Id
+        user_id:
+          type: integer
+          title: User Id
+        email:
+          type: string
+          title: Email
+        permission:
+          type: string
+          enum:
+          - read
+          - edit
+          title: Permission
+        shared_at:
+          type: string
+          title: Shared At
+        updated_at:
+          type: string
+          title: Updated At
+      type: object
+      required:
+      - share_id
+      - inventory_id
+      - user_id
+      - email
+      - permission
+      - shared_at
+      - updated_at
+      title: ShareResponse
+    ShareUpdateRequest:
+      properties:
+        permission:
+          type: string
+          enum:
+          - read
+          - edit
+          title: Permission
+      type: object
+      required:
+      - permission
+      title: ShareUpdateRequest
+    SignupRequest:
+      properties:
+        fname:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Fname
+        lname:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Lname
+        email:
+          type: string
+          maxLength: 255
+          format: email
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          minLength: 10
+          title: Password
+      type: object
+      required:
+      - fname
+      - lname
+      - email
+      - password
+      title: SignupRequest
+    TokenPairResponse:
+      properties:
+        access_token:
+          type: string
+          title: Access Token
+        refresh_token:
+          type: string
+          title: Refresh Token
+        token_type:
+          type: string
+          const: Bearer
+          title: Token Type
+          default: Bearer
+        expires_in:
+          type: integer
+          title: Expires In
+      type: object
+      required:
+      - access_token
+      - refresh_token
+      - expires_in
+      title: TokenPairResponse
+    UserResponse:
+      properties:
+        user_id:
+          type: integer
+          title: User Id
+        fname:
+          type: string
+          title: Fname
+        lname:
+          type: string
+          title: Lname
+        email:
+          type: string
+          title: Email
+        created_at:
+          type: string
+          title: Created At
+        updated_at:
+          type: string
+          title: Updated At
+      type: object
+      required:
+      - user_id
+      - fname
+      - lname
+      - email
+      - created_at
+      - updated_at
+      title: UserResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
